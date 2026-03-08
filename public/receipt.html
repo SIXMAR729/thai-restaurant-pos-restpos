@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Receipt</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            width: 300px;
+            margin: 0 auto;
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-end {
+            text-align: right;
+        }
+
+        .fw-bold {
+            font-weight: bold;
+        }
+
+        .border-bottom {
+            border-bottom: 1px dashed #000;
+            margin: 5px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        td {
+            vertical-align: top;
+        }
+
+        @media print {
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="text-center">
+        <h3 class="fw-bold" style="margin:0;">REST POS</h3>
+        <p style="margin:0;">123 Delicious Street, Food City</p>
+        <p style="margin:0;">Tel: 02-123-4567</p>
+    </div>
+
+    <div class="border-bottom"></div>
+
+    <div>
+        Bill ID: <span id="billId"></span><br>
+        Date: <span id="billDate"></span><br>
+        Table: <span id="tableNo"></span><br>
+        Staff: <span id="staffName"></span>
+    </div>
+
+    <div class="border-bottom"></div>
+
+    <table>
+        <thead>
+            <tr class="text-start">
+                <th>Item</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Total</th>
+            </tr>
+        </thead>
+        <tbody id="itemList"></tbody>
+    </table>
+
+    <div class="border-bottom"></div>
+
+    <table style="width: 100%">
+        <tr>
+            <td class="fw-bold">Grand Total</td>
+            <td class="text-end fw-bold" id="grandTotal">0.00</td>
+        </tr>
+        <tr>
+            <td>Payment</td>
+            <td class="text-end" id="paymentMethod">-</td>
+        </tr>
+        <tr>
+            <td>Received</td>
+            <td class="text-end" id="amountReceived">0.00</td>
+        </tr>
+        <tr>
+            <td>Change</td>
+            <td class="text-end" id="changeAmount">0.00</td>
+        </tr>
+    </table>
+
+    <div class="border-bottom"></div>
+
+    <div class="text-center" style="margin-top: 10px;">
+        <p>Thank you!</p>
+        <p>Powered by REST POS</p>
+    </div>
+
+    <button class="no-print" onclick="window.print()"
+        style="width: 100%; padding: 10px; margin-top: 20px; cursor: pointer;">🖨️ Print Receipt</button>
+
+    <script>
+        const billData = JSON.parse(localStorage.getItem('last_bill'));
+
+        if (billData) {
+            document.getElementById('billId').innerText = billData.bill_id;
+            document.getElementById('billDate').innerText = new Date(billData.paid_at).toLocaleString('th-TH');
+            document.getElementById('tableNo').innerText = billData.table_no;
+            document.getElementById('staffName').innerText = billData.staff_name;
+
+            const itemList = document.getElementById('itemList');
+            let itemsHtml = '';
+
+            // Flatten orders to items
+            const allItems = [];
+            billData.orders.forEach(order => {
+                order.items.forEach(item => {
+                    allItems.push(item);
+                });
+            });
+
+            allItems.forEach(item => {
+                itemsHtml += `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td class="text-end">${item.qty}</td>
+                        <td class="text-end">${(item.price * item.qty).toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+            itemList.innerHTML = itemsHtml;
+
+            document.getElementById('grandTotal').innerText = billData.grand_total.toFixed(2);
+            document.getElementById('paymentMethod').innerText = billData.payment_method.toUpperCase();
+            document.getElementById('amountReceived').innerText = parseFloat(billData.amount_received).toFixed(2);
+            document.getElementById('changeAmount').innerText = parseFloat(billData.change).toFixed(2);
+
+            // Auto print
+            setTimeout(() => {
+                window.print();
+            }, 500);
+        } else {
+            document.body.innerHTML = '<h3 class="text-center">No Bill Data Found</h3>';
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Database files (contain real credentials & business data)
+database.json
+database.enc
+
+# Archive folder (sales history)
+archive/
+
+# Environment variables (secrets)
+.env
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*

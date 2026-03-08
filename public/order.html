@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <title>สั่งอาหาร</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .product-card {
+            cursor: pointer;
+            height: 100%;
+            transition: 0.2s;
+        }
+
+        .product-card:active {
+            transform: scale(0.95);
+            background-color: #e9ecef;
+        }
+
+        .cart-area {
+            height: 100vh;
+            position: sticky;
+            top: 0;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3>🍽️ เมนูอาหาร (โต๊ะ: <span id="table-display" class="text-primary fw-bold">--</span>)</h3>
+                    <a href="index.html" id="back-btn" class="btn btn-secondary">🔙 กลับหน้าหลัก</a>
+                </div>
+                <div id="product-list" class="row g-3"></div>
+            </div>
+
+            <div class="col-md-4 bg-white border-start cart-area d-flex flex-column p-3 shadow">
+                <h4 class="mb-3 border-bottom pb-2">🧾 รายการที่เลือก</h4>
+                <div id="cart-items" class="flex-grow-1 overflow-auto">
+                    <p class="text-center text-muted mt-5">เลือกสินค้าจากเมนู</p>
+                </div>
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between fw-bold fs-5">
+                        <span>รวมเป็นเงิน</span>
+                        <span id="total-price" class="text-primary">0.00</span>
+                    </div>
+                    <div class="d-grid gap-2 mt-3">
+                        <button class="btn btn-success py-3" onclick="submitOrder()">🚀 ส่งออเดอร์เข้าครัว</button>
+                        <button class="btn btn-outline-danger" id="checkout-btn" onclick="checkout()">💰 เช็คบิล
+                            (เคลียร์โต๊ะ)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ดึงเลขโต๊ะจาก URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const tableNo = urlParams.get('table') || 'Unknown';
+        const mode = urlParams.get('mode');
+
+        document.getElementById('table-display').innerText = tableNo;
+
+        if (mode === 'staff') {
+            const backBtn = document.getElementById('back-btn');
+            backBtn.href = '/admin.html'; // Or just close window if opened in new tab?
+            backBtn.innerText = '🔙 กลับหน้า Admin';
+            // Hide checkout button for staff in this view, forcing them to use Admin panel for checkout
+            document.getElementById('checkout-btn').style.display = 'none';
+        }
+
+        let cart = [];
+        let products = [];
+
+        async function loadProducts() {
+            const res = await fetch('/api/products');
+            products = await res.json();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            document.getElementById('product-list').innerHTML = products.map(p => `
+            <div class="col-4 col-lg-3">
+                <div class="card product-card p-2 text-center" onclick="addToCart(${p.id})">
+                    <h5 class="mb-1">${p.name}</h5>
+                    <div class="text-danger fw-bold">${p.price}.-</div>
+                </div>
+            </div>
+        `).join('');
+        }
+
+        function addToCart(id) {
+            const p = products.find(x => x.id === id);
+            const exist = cart.find(c => c.id === id);
+            if (exist) exist.qty++; else cart.push({ ...p, qty: 1 });
+            renderCart();
+        }
+
+        function renderCart() {
+            const area = document.getElementById('cart-items');
+            if (cart.length === 0) {
+                area.innerHTML = '<p class="text-center text-muted mt-5">เลือกสินค้าจากเมนู</p>';
+                document.getElementById('total-price').innerText = "0.00";
+                return;
+            }
+
+            area.innerHTML = cart.map((c, i) => `
+            <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-1">
+                <div>${c.name} <small class="text-muted">x${c.qty}</small></div>
+                <div class="d-flex align-items-center">
+                    <span class="me-2">${c.price * c.qty}</span>
+                    <button class="btn btn-sm btn-outline-danger" onclick="removeCart(${i})">x</button>
+                </div>
+            </div>
+        `).join('');
+
+            const total = cart.reduce((s, c) => s + (c.price * c.qty), 0);
+            document.getElementById('total-price').innerText = total.toFixed(2);
+        }
+
+        function removeCart(index) {
+            cart.splice(index, 1);
+            renderCart();
+        }
+
+        async function submitOrder() {
+            if (cart.length === 0) return alert('กรุณาเลือกสินค้า');
+            const total = cart.reduce((s, c) => s + (c.price * c.qty), 0);
+
+            await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ table_no: tableNo, items: cart, total })
+            });
+            alert('ส่งครัวแล้ว!');
+            cart = []; renderCart();
+            // ไม่ต้องเปลี่ยนหน้า ให้เขาสั่งต่อได้
+        }
+
+        async function checkout() {
+
+            const pin = prompt('🔒 กรุณาใส่รหัสพนักงานเพื่อเช็คบิล:');
+
+            if (!pin) return; // ถ้ากด Cancel ก็จบ
+
+            const res = await fetch('/api/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ table_no: tableNo, pin: pin }) // ส่ง PIN ไปตรวจ
+            });
+
+            const result = await res.json();
+
+            if (res.ok) {
+                alert('✅ เช็คบิลและเคลียร์โต๊ะเรียบร้อย');
+                window.location.href = 'index.html';
+            } else {
+                alert('❌ ' + result.error); // แจ้งเตือนถ้ารหัสผิด
+            }
+        }
+
+        loadProducts();
+    </script>
+</body>
+
+</html>

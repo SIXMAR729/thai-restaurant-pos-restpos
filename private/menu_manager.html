@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>จัดการเมนูอาหาร</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #f8f9fa; }
+        .product-img-preview { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; background: #eee; }
+        .modal-header { background: #2c3e50; color: white; }
+    </style>
+</head>
+<body class="p-4">
+
+<div class="container bg-white p-4 rounded shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-egg-fried"></i> จัดการเมนูอาหาร</h2>
+        <div>
+            <a href="admin.html" class="btn btn-outline-secondary me-2">🔙 กลับหน้า Admin</a>
+            <button class="btn btn-success" onclick="openModal()">+ เพิ่มเมนูใหม่</button>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>รูปภาพ</th>
+                    <th>ชื่อเมนู</th>
+                    <th>หมวดหมู่</th>
+                    <th>ราคา</th>
+                    <th>จัดการ</th>
+                </tr>
+            </thead>
+            <tbody id="product-table">
+                <!-- JS จะเติมข้อมูลตรงนี้ -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: เพิ่ม/แก้ไข -->
+<div class="modal fade" id="productModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">เพิ่มเมนูใหม่</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="productId">
+                
+                <div class="mb-3">
+                    <label>ชื่ออาหาร</label>
+                    <input type="text" id="productName" class="form-control" required>
+                </div>
+                
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label>ราคา (บาท)</label>
+                        <input type="number" id="productPrice" class="form-control" required>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label>หมวดหมู่</label>
+                        <select id="productCategory" class="form-select">
+                            <option value="food">อาหาร (Food)</option>
+                            <option value="drink">เครื่องดื่ม (Drink)</option>
+                            <option value="dessert">ของหวาน (Dessert)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label>ลิงก์รูปภาพ (URL)</label>
+                    <input type="text" id="productImage" class="form-control" placeholder="https://..." oninput="previewImage()">
+                    <small class="text-muted">แนะนำ: ค้นรูปใน Google > คลิกขวา > คัดลอกที่อยู่รูปภาพ</small>
+                    <div class="mt-2 text-center">
+                        <img id="imgPreview" src="" style="max-height: 150px; max-width: 100%; display: none; border-radius: 10px;">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="button" class="btn btn-primary" onclick="saveProduct()">บันทึก</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let products = [];
+    const modal = new bootstrap.Modal(document.getElementById('productModal'));
+
+    async function loadProducts() {
+        const res = await fetch('/api/products');
+        products = await res.json();
+        renderTable();
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('product-table');
+        tbody.innerHTML = products.map(p => `
+            <tr>
+                <td><img src="${p.image || 'https://via.placeholder.com/60?text=No+Img'}" class="product-img-preview" onerror="this.src='https://via.placeholder.com/60?text=Error'"></td>
+                <td class="fw-bold">${escapeHtml(p.name)}</td>
+                <td><span class="badge bg-info text-dark">${p.category}</span></td>
+                <td class="fw-bold text-danger">${p.price}.-</td>
+                <td>
+                    <button class="btn btn-sm btn-warning me-1" onclick="editProduct(${p.id})"><i class="bi bi-pencil"></i> แก้ไข</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})"><i class="bi bi-trash"></i> ลบ</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function openModal() {
+        document.getElementById('modalTitle').innerText = "เพิ่มเมนูใหม่";
+        document.getElementById('productId').value = "";
+        document.getElementById('productName').value = "";
+        document.getElementById('productPrice').value = "";
+        document.getElementById('productImage').value = "";
+        document.getElementById('imgPreview').style.display = 'none';
+        modal.show();
+    }
+
+    function editProduct(id) {
+        const p = products.find(x => x.id === id);
+        document.getElementById('modalTitle').innerText = "แก้ไขเมนู";
+        document.getElementById('productId').value = p.id;
+        document.getElementById('productName').value = p.name;
+        document.getElementById('productPrice').value = p.price;
+        document.getElementById('productCategory').value = p.category;
+        document.getElementById('productImage').value = p.image;
+        previewImage();
+        modal.show();
+    }
+
+    function previewImage() {
+        const url = document.getElementById('productImage').value;
+        const img = document.getElementById('imgPreview');
+        if(url) {
+            img.src = url;
+            img.style.display = 'block';
+        } else {
+            img.style.display = 'none';
+        }
+    }
+
+    async function saveProduct() {
+        const id = document.getElementById('productId').value;
+        const data = {
+            name: document.getElementById('productName').value,
+            price: document.getElementById('productPrice').value,
+            category: document.getElementById('productCategory').value,
+            image: document.getElementById('productImage').value
+        };
+
+        if(!data.name || !data.price) return alert("กรุณากรอกชื่อและราคา");
+
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `/api/products/${id}` : '/api/products';
+
+        try {
+            const res = await fetch(url, {
+                method: method,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            
+            if(res.ok) {
+                alert('บันทึกเรียบร้อย');
+                modal.hide();
+                loadProducts();
+            } else {
+                alert('เกิดข้อผิดพลาด');
+            }
+        } catch(e) { alert('Error: ' + e); }
+    }
+
+    async function deleteProduct(id) {
+        if(!confirm('ยืนยันที่จะลบเมนูนี้?')) return;
+        await fetch(`/api/products/${id}`, { method: 'DELETE' });
+        loadProducts();
+    }
+
+    function escapeHtml(text) {
+        if (!text) return text;
+        return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    loadProducts();
+</script>
+</body>
+</html>

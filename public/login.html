@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #2c3e50; height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .login-card { background: white; padding: 30px; border-radius: 15px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .pin-display { font-size: 2rem; letter-spacing: 10px; margin-bottom: 20px; font-weight: bold; height: 50px; }
+        .keypad-btn { width: 60px; height: 60px; border-radius: 50%; margin: 5px; font-size: 1.2rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="login-card">
+    <h3 class="mb-3">🔐 พนักงานเท่านั้น</h3>
+    <div class="pin-display" id="pin-display"></div>
+    <input type="password" id="pin-input" class="d-none">
+    
+    <div class="d-flex justify-content-center flex-wrap" style="max-width: 250px; margin: 0 auto;">
+        <button class="btn btn-light border keypad-btn" onclick="addPin(1)">1</button>
+        <button class="btn btn-light border keypad-btn" onclick="addPin(2)">2</button>
+        <button class="btn btn-light border keypad-btn" onclick="addPin(3)">3</button>
+        <button class="btn btn-light border keypad-btn" onclick="addPin(4)">4</button>
+        <button class="btn btn-light border keypad-btn" onclick="addPin(5)">5</button>
+        <button class="btn btn-light border keypad-btn" onclick="addPin(6)">6</button>
+        <button class="btn btn-light border keypad-btn" onclick="addPin(7)">7</button>
+        <button class="btn btn-light border keypad-btn" onclick="addPin(8)">8</button>
+        <button class="btn btn-light border keypad-btn" onclick="addPin(9)">9</button>
+        <button class="btn btn-warning keypad-btn" onclick="clearPin()">C</button>
+        <button class="btn btn-light border keypad-btn" onclick="addPin(0)">0</button>
+        <button class="btn btn-success keypad-btn" onclick="submitLogin()">➜</button>
+    </div>
+    <p class="text-danger mt-3 small" id="error-msg"></p>
+</div>
+
+<script>
+    let pin = "";
+    
+    function addPin(num) {
+        if(pin.length < 6) {
+            pin += num;
+            updateDisplay();
+        }
+    }
+
+    function clearPin() {
+        pin = "";
+        updateDisplay();
+    }
+
+    function updateDisplay() {
+        document.getElementById('pin-display').innerText = "*".repeat(pin.length);
+    }
+
+    async function submitLogin() {
+        const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ pin })
+        });
+
+        if(res.ok) {
+            // Login ผ่าน -> ไปหน้า Admin หรือ Kitchen ตามต้องการ
+            const urlParams = new URLSearchParams(window.location.search);
+            const redirect = urlParams.get('redirect') || 'admin.html';
+            window.location.href = redirect;
+        } else {
+            document.getElementById('error-msg').innerText = "รหัสผิด! กรุณาลองใหม่";
+            pin = "";
+            updateDisplay();
+        }
+    }
+</script>
+</body>
+</html>

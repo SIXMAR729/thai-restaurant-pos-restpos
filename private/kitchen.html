@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Kitchen Display System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #212529; color: white; font-family: 'Kanit', sans-serif; padding: 20px; }
+        .order-ticket { background: #fff; color: #333; border-radius: 8px; overflow: hidden; margin-bottom: 20px; border-left: 8px solid #ffc107; transition: 0.3s; }
+        .ticket-header { background: #eee; padding: 10px 15px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        .ticket-body { padding: 15px; }
+        .food-item { font-size: 1.2rem; border-bottom: 1px dashed #ddd; padding: 5px 0; }
+        .done-btn { width: 100%; border-radius: 0; padding: 10px; font-weight: bold; }
+        
+        /* Animation */
+        .pop-in { animation: pop 0.3s ease-out; }
+        @keyframes pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="d-flex justify-content-between mb-4 border-bottom border-secondary pb-2">
+    <h2>👨‍🍳 KDS (Kitchen Display System)</h2>
+    <h2 id="clock">00:00</h2>
+</div>
+
+<div class="row" id="kitchen-grid">
+    <!-- Orders Here -->
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    
+    setInterval(() => {
+        const now = new Date();
+        document.getElementById('clock').innerText = now.toLocaleTimeString('th-TH', {hour: '2-digit', minute:'2-digit'});
+    }, 1000);
+
+    async function init() {
+        const res = await fetch('/api/orders');
+        const orders = await res.json();
+        
+        // 🔥 กรองเอาเฉพาะที่สถานะ "pending" เท่านั้น (เสิร์ฟแล้วไม่ต้องโชว์)
+        const activeOrders = orders.filter(o => o.status === 'pending');
+        renderKitchen(activeOrders);
+    }
+
+    function renderKitchen(orders) {
+        if(orders.length === 0) {
+            document.getElementById('kitchen-grid').innerHTML = '<div class="text-center text-secondary w-100 py-5"><h3>🎉 ว่างงาน (ไม่มีออเดอร์ค้าง)</h3></div>';
+            return;
+        }
+
+        const html = orders.map(o => `
+            <div class="col-md-4 col-lg-3 pop-in" id="order-${o.id}">
+                <div class="order-ticket shadow">
+                    <div class="ticket-header">
+                        <span class="fs-4">โต๊ะ ${o.table_no}</span>
+                        <span class="text-muted small">${o.timestamp.split(' ')[1]}</span>
+                    </div>
+                    <div class="ticket-body">
+                        ${o.items.map(i => `<div class="food-item">${i.name} <span class="badge bg-dark float-end">x${i.qty}</span></div>`).join('')}
+                    </div>
+                    <button class="btn btn-success done-btn" onclick="completeOrder(${o.id})">✅ ทำเสร็จแล้ว</button>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('kitchen-grid').innerHTML = html;
+    }
+
+    async function completeOrder(id) {
+        if(confirm('ยืนยัน: รายการนี้ทำเสร็จและพร้อมเสิร์ฟ?')) {
+            // UI Feedback: ทำให้จางลงก่อน
+            const card = document.getElementById(`order-${id}`);
+            if(card) card.style.opacity = '0.5';
+
+            // 🔥 ยิง API ไปบอก Server ว่าเสร็จแล้ว
+            await fetch('/api/update-order-status', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id: id, status: 'served' })
+            });
+            
+            // ไม่ต้อง remove เอง เดี๋ยว socket จะสั่งรีโหลดให้อัตโนมัติ (หรือจะลบเองก็ได้เพื่อให้ลื่นไหล)
+             if(card) card.remove();
+             
+             // ถ้าลบหมดแล้วให้โหลดใหม่เพื่อโชว์คำว่า "ว่างงาน"
+             if(document.querySelectorAll('.order-ticket').length === 0) init();
+        }
+    }
+
+    // เมื่อมีออเดอร์ใหม่ หรือสถานะเปลี่ยน ให้โหลดหน้าจอใหม่
+    socket.on('new_order', () => init());
+    socket.on('table_cleared', () => init());
+    socket.on('order_updated', () => init());
+
+    init();
+</script>
+</body>
+</html>

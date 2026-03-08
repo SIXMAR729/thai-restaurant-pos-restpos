@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>ตั้งค่าระบบ (Settings)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #f8f9fa; }
+        .card-setting { border: none; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body class="p-4">
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-gear-fill"></i> ตั้งค่าระบบ</h2>
+        <a href="admin.html" class="btn btn-outline-secondary">🔙 กลับหน้า Admin</a>
+    </div>
+
+    <div class="row g-4">
+        <!-- ส่วนที่ 1: จัดการผู้ใช้ -->
+        <div class="col-md-8">
+            <div class="card card-setting p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0">👥 จัดการพนักงาน & PIN</h5>
+                    <button class="btn btn-primary btn-sm" onclick="openUserModal()">+ เพิ่มพนักงาน</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ชื่อ</th>
+                                <th>ตำแหน่ง</th>
+                                <th>PIN</th>
+                                <th>จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-table">
+                            <!-- JS Render -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ส่วนที่ 2: การบำรุงรักษา -->
+        <div class="col-md-4">
+            <div class="card card-setting p-4">
+                <h5 class="fw-bold mb-3">🔧 บำรุงรักษา</h5>
+                
+                <div class="d-grid gap-2">
+                    <button class="btn btn-warning text-start p-3" onclick="archiveData()">
+                        <i class="bi bi-archive-fill me-2"></i> ล้างข้อมูลเก่า (Archive)
+                        <div class="small text-dark opacity-75">ลดขนาดฐานข้อมูลเพื่อให้ระบบเร็วขึ้น</div>
+                    </button>
+                    
+                    <hr>
+                    <div class="alert alert-info small m-0">
+                        <i class="bi bi-info-circle"></i> 
+                        <strong>Admin:</strong> เข้าถึงทุกส่วน<br>
+                        <strong>Staff:</strong> เปิดโต๊ะ/เช็คบิลได้ แต่เข้าหน้านี้ไม่ได้
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal User -->
+<div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">เพิ่มพนักงาน</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="userId">
+                <div class="mb-3">
+                    <label>ชื่อพนักงาน</label>
+                    <input type="text" id="userName" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label>รหัส PIN (4-6 หลัก)</label>
+                    <input type="text" id="userPin" class="form-control" maxlength="6" required>
+                </div>
+                <div class="mb-3">
+                    <label>ตำแหน่ง</label>
+                    <select id="userRole" class="form-select">
+                        <option value="staff">Staff (พนักงานทั่วไป)</option>
+                        <option value="admin">Admin (เจ้าของร้าน)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="button" class="btn btn-primary" onclick="saveUser()">บันทึก</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const modal = new bootstrap.Modal(document.getElementById('userModal'));
+    let users = [];
+
+    async function loadUsers() {
+        try {
+            const res = await fetch('/api/users');
+            users = await res.json();
+            renderTable();
+        } catch (e) {
+            Swal.fire('Error', 'โหลดข้อมูลไม่สำเร็จ', 'error');
+        }
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('user-table');
+        tbody.innerHTML = users.map(u => `
+            <tr>
+                <td class="fw-bold">${u.name}</td>
+                <td><span class="badge ${u.role === 'admin' ? 'bg-danger' : 'bg-success'}">${u.role.toUpperCase()}</span></td>
+                <td><code>${u.pin}</code></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-warning me-1" onclick="editUser(${u.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${u.id})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function openUserModal() {
+        document.getElementById('modalTitle').innerText = "เพิ่มพนักงาน";
+        document.getElementById('userId').value = "";
+        document.getElementById('userName').value = "";
+        document.getElementById('userPin').value = "";
+        document.getElementById('userRole').value = "staff";
+        modal.show();
+    }
+
+    function editUser(id) {
+        const u = users.find(user => user.id === id);
+        document.getElementById('modalTitle').innerText = "แก้ไขข้อมูล";
+        document.getElementById('userId').value = u.id;
+        document.getElementById('userName').value = u.name;
+        document.getElementById('userPin').value = u.pin;
+        document.getElementById('userRole').value = u.role;
+        modal.show();
+    }
+
+    async function saveUser() {
+        const id = document.getElementById('userId').value;
+        const data = {
+            name: document.getElementById('userName').value,
+            pin: document.getElementById('userPin').value,
+            role: document.getElementById('userRole').value
+        };
+
+        if(!data.name || !data.pin) return Swal.fire('แจ้งเตือน', 'กรอกข้อมูลให้ครบ', 'warning');
+
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `/api/users/${id}` : '/api/users';
+
+        const res = await fetch(url, {
+            method: method,
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+
+        if(res.ok) {
+            modal.hide();
+            loadUsers();
+            Swal.fire('Success', 'บันทึกข้อมูลเรียบร้อย', 'success');
+        } else {
+            const err = await res.json();
+            Swal.fire('Error', err.error, 'error');
+        }
+    }
+
+    async function deleteUser(id) {
+        if(!(await Swal.fire({title: 'ยืนยันลบ?', icon: 'warning', showCancelButton: true})).isConfirmed) return;
+
+        const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+        if(res.ok) {
+            loadUsers();
+            Swal.fire('Deleted', 'ลบเรียบร้อย', 'success');
+        } else {
+            const err = await res.json();
+            Swal.fire('Error', err.error, 'error');
+        }
+    }
+
+    // ฟังก์ชัน Archive Data (ยกมาจาก admin.html เดิม)
+    async function archiveData() {
+        const { value: days } = await Swal.fire({
+            title: 'ล้างข้อมูลเก่า (Archive)',
+            input: 'number',
+            inputLabel: 'เก็บข้อมูลย้อนหลังไว้กี่วัน?',
+            inputValue: 30,
+            showCancelButton: true
+        });
+
+        if (days) {
+            Swal.showLoading();
+            const res = await fetch('/api/archive', {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ daysToKeep: parseInt(days) })
+            });
+            const result = await res.json();
+            Swal.fire('เสร็จสิ้น', result.message, 'success');
+        }
+    }
+
+    loadUsers();
+</script>
+</body>
+</html>

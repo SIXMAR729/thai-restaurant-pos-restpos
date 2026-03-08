@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เมนูอาหาร</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Icon -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #f8f9fa;
+            padding-bottom: 100px;
+        }
+
+        /* Header */
+        .header-cover {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            color: white;
+            padding: 20px;
+            border-radius: 0 0 25px 25px;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            position: relative;
+            z-index: 10;
+        }
+
+
+        /* Header */
+        .header-cover {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            color: white;
+            padding: 20px;
+            border-radius: 0 0 25px 25px;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Food Card */
+        .food-card {
+            border: none;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            transition: 0.2s;
+            background: white;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .food-card:active {
+            transform: scale(0.98);
+        }
+
+        .food-img {
+            height: 140px;
+            object-fit: cover;
+            width: 100%;
+            background: #eee;
+        }
+
+        .add-btn {
+            background-color: #ff6b6b;
+            color: white;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(255, 107, 107, 0.4);
+        }
+
+        /* Cart Item */
+        .cart-item {
+            background: white;
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+        }
+
+        .qty-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1px solid #ddd;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        /* Navigation Bar */
+        .nav-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 10px 20px;
+            box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-around;
+            z-index: 1000;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .nav-item {
+            text-align: center;
+            color: #aaa;
+            font-size: 0.8rem;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-item.active {
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+
+        .nav-icon {
+            font-size: 1.5rem;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .badge-cart {
+            position: absolute;
+            top: -5px;
+            right: 10px;
+            background: #ff4757;
+            color: white;
+            border-radius: 50%;
+            font-size: 0.7rem;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Overlay */
+        #locked-overlay {
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <div class="header-cover mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="fw-bold m-0" id="page-title">🍽️ เมนูอาหาร</h2>
+                <p class="m-0 small opacity-75">โต๊ะ: <span id="table-display" class="fw-bold text-warning">...</span>
+                </p>
+            </div>
+            <div id="grand-total-display" class="text-end d-none">
+                <small>ยอดรวมทั้งหมด</small>
+                <h4 class="fw-bold m-0" id="bill-grand-total">0.-</h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container Views -->
+    <div class="container" id="main-container">
+
+        <!-- 1. VIEW: MENU -->
+        <div id="view-menu" class="view-section">
+            <h6 class="text-muted mb-3">รายการแนะนำ</h6>
+            <div class="row g-3" id="menu-list">
+                <!-- JS Render Items -->
+            </div>
+        </div>
+
+        <!-- 2. VIEW: CART -->
+        <div id="view-cart" class="view-section d-none">
+            <div id="cart-list"></div>
+            <div id="cart-empty" class="text-center py-5 text-muted d-none">
+                <i class="bi bi-basket display-1"></i>
+                <p class="mt-3">ตะกร้าว่างเปล่า</p>
+                <button class="btn btn-outline-dark mt-2" onclick="switchView('menu')">ไปเลือกอาหาร</button>
+            </div>
+
+            <!-- Summary & Button -->
+            <div id="cart-summary" class="fixed-bottom p-3 bg-white border-top rounded-top-4"
+                style="bottom: 70px; box-shadow: 0 -5px 15px rgba(0,0,0,0.05);">
+                <div class="d-flex justify-content-between mb-3 fs-5 fw-bold">
+                    <span>ยอดรวม</span>
+                    <span class="text-danger"><span id="cart-total-price">0</span>.-</span>
+                </div>
+                <button class="btn btn-danger w-100 py-3 rounded-4 fw-bold shadow-sm" onclick="submitOrder()">
+                    ยืนยันการสั่งอาหาร 🚀
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. VIEW: BILL -->
+        <div id="view-bill" class="view-section d-none">
+            <div class="card border-0 shadow-sm p-3 mb-3 bg-white rounded-4">
+                <h6 class="text-muted border-bottom pb-2">รายการที่สั่งไปแล้ว (History)</h6>
+                <div id="bill-list"></div>
+            </div>
+            <div class="text-center">
+                <button class="btn btn-outline-secondary rounded-pill px-4" onclick="fetchBill()">🔄
+                    รีเฟรชสถานะ</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Navigation Bar -->
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="switchView('menu')" id="nav-menu">
+            <i class="bi bi-grid-fill nav-icon"></i> เมนู
+        </div>
+        <div class="nav-item" onclick="switchView('cart')" id="nav-cart">
+            <i class="bi bi-cart-fill nav-icon"></i> ตะกร้า
+            <span class="badge-cart d-none" id="nav-cart-count">0</span>
+        </div>
+        <div class="nav-item" onclick="switchView('bill')" id="nav-bill">
+            <i class="bi bi-receipt nav-icon"></i> บิลของฉัน
+        </div>
+    </div>
+
+    <!-- Locked Overlay -->
+    <div id="locked-overlay"
+        class="position-fixed top-0 start-0 w-100 h-100 bg-dark d-none d-flex flex-column justify-content-center align-items-center text-white text-center p-4"
+        style="z-index: 2000; opacity: 0.95;">
+        <h1 class="display-1">🔒</h1>
+        <h2 class="fw-bold mt-3">โต๊ะนี้ยังไม่เปิดบริการ</h2>
+        <p class="lead">กรุณาแจ้งพนักงานเพื่อเปิดโต๊ะ</p>
+        <p class="small text-muted mt-5">Table: <span id="overlay-table"></span></p>
+        <button class="btn btn-outline-light mt-3" onclick="location.reload()">🔄 ลองกดรีเฟรช</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const urlParams = new URLSearchParams(window.location.search);
+        const tableNo = urlParams.get('table') || 'Guest';
+
+        document.getElementById('table-display').innerText = tableNo;
+        document.getElementById('overlay-table').innerText = tableNo;
+
+        let products = [];
+        let cart = []; // { ...product, qty: 1 }
+
+        // รูป Placeholder
+        const images = [
+            "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=200&q=80",
+            "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=200&q=80",
+            "https://images.unsplash.com/photo-1543362906-acfc16c67564?auto=format&fit=crop&w=200&q=80",
+            "https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=200&q=80"
+        ];
+
+        // --- Core Functions ---
+
+        async function init() {
+            // 1. เช็คสถานะโต๊ะ
+            try {
+                const resTable = await fetch(`/api/table-status/${tableNo}`);
+                const tableData = await resTable.json();
+
+                if (tableData.status === 'locked') {
+                    document.getElementById('locked-overlay').classList.remove('d-none');
+                    return;
+                }
+
+                // 2. โหลดเมนู
+                const resProd = await fetch('/api/products');
+                products = await resProd.json();
+                renderMenu();
+
+                // 3. โหลดบิลเก่า (ถ้ามี)
+                fetchBill();
+
+            } catch (e) { console.error(e); }
+        }
+
+        function switchView(viewName) {
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('d-none'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            // Show selected
+            document.getElementById(`view-${viewName}`).classList.remove('d-none');
+            document.getElementById(`nav-${viewName}`).classList.add('active');
+
+            // Update Header Title
+            const titles = { 'menu': '🍽️ เมนูอาหาร', 'cart': '🛒 ตะกร้าสินค้า', 'bill': '🧾 บิลของฉัน' };
+            document.getElementById('page-title').innerText = titles[viewName];
+
+            // Logic specific
+            if (viewName === 'cart') renderCart();
+            if (viewName === 'bill') fetchBill();
+
+            // Toggle Grand Total Header (Show only on Bill page)
+            if (viewName === 'bill') document.getElementById('grand-total-display').classList.remove('d-none');
+            else document.getElementById('grand-total-display').classList.add('d-none');
+        }
+
+        // --- Menu Logic ---
+        function renderMenu() {
+            const html = products.map((p, index) => `
+            <div class="col-6">
+                <div class="food-card" onclick="addToCart(${p.id})">
+                    <img src="${images[index % 4]}" class="food-img" alt="${p.name}">
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <h6 class="fw-bold mb-1 text-truncate">${p.name}</h6>
+                        <div class="mt-auto d-flex justify-content-between align-items-center">
+                            <span class="text-danger fw-bold">${p.price}.-</span>
+                            <button class="add-btn"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+            document.getElementById('menu-list').innerHTML = html;
+        }
+
+        function addToCart(id) {
+            const existing = cart.find(c => c.id === id);
+            if (existing) {
+                existing.qty++;
+            } else {
+                const p = products.find(x => x.id === id);
+                cart.push({ ...p, qty: 1 });
+            }
+            updateBadge();
+
+            // Feedback สั่น
+            if (navigator.vibrate) navigator.vibrate(50);
+        }
+
+        function updateBadge() {
+            const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+            const badge = document.getElementById('nav-cart-count');
+            if (totalQty > 0) {
+                badge.innerText = totalQty;
+                badge.classList.remove('d-none');
+            } else {
+                badge.classList.add('d-none');
+            }
+        }
+
+        // --- Cart Logic ---
+        function renderCart() {
+            const container = document.getElementById('cart-list');
+            const emptyState = document.getElementById('cart-empty');
+            const summary = document.getElementById('cart-summary');
+
+            if (cart.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('d-none');
+                summary.classList.add('d-none');
+                return;
+            }
+
+            emptyState.classList.add('d-none');
+            summary.classList.remove('d-none');
+
+            container.innerHTML = cart.map((item, index) => `
+            <div class="cart-item">
+                <div class="flex-grow-1">
+                    <h6 class="fw-bold mb-0">${item.name}</h6>
+                    <small class="text-muted">${item.price}.- / จาน</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button class="qty-btn" onclick="updateQty(${index}, -1)"><i class="bi bi-dash"></i></button>
+                    <span class="fw-bold" style="width:20px; text-align:center;">${item.qty}</span>
+                    <button class="qty-btn" onclick="updateQty(${index}, 1)"><i class="bi bi-plus"></i></button>
+                </div>
+                <div class="ms-3 fw-bold text-danger">
+                    ${item.price * item.qty}
+                </div>
+                <button class="btn text-secondary ms-2" onclick="removeItem(${index})"><i class="bi bi-trash"></i></button>
+            </div>
+        `).join('');
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            document.getElementById('cart-total-price').innerText = total;
+        }
+
+        function updateQty(index, change) {
+            cart[index].qty += change;
+            if (cart[index].qty <= 0) cart.splice(index, 1);
+            renderCart();
+            updateBadge();
+        }
+
+        function removeItem(index) {
+            cart.splice(index, 1);
+            renderCart();
+            updateBadge();
+        }
+
+        async function submitOrder() {
+            if (cart.length === 0) return;
+            if (!confirm('ยืนยันการสั่งอาหาร?')) return;
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+            try {
+                await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ table_no: tableNo, items: cart, total })
+                });
+
+                alert('✅ สั่งอาหารเรียบร้อย!');
+                cart = [];
+                updateBadge();
+                switchView('bill'); // เด้งไปหน้าบิล
+            } catch (e) { alert('Error sending order'); }
+        }
+
+        // --- Bill Logic (History) ---
+        async function fetchBill() {
+            try {
+                // ดึงออเดอร์ทั้งหมด แล้วกรองเอาเฉพาะโต๊ะนี้
+                const res = await fetch('/api/orders');
+                const allOrders = await res.json();
+                const myOrders = allOrders.filter(o => o.table_no === tableNo);
+
+                const container = document.getElementById('bill-list');
+                let grandTotal = 0;
+
+                if (myOrders.length === 0) {
+                    container.innerHTML = '<p class="text-center text-muted py-3">ยังไม่มีรายการสั่งซื้อ</p>';
+                    document.getElementById('bill-grand-total').innerText = '0.-';
+                    return;
+                }
+
+                // Group by Order ID to show history nicely
+                const html = myOrders.map(order => {
+                    const orderTotal = order.items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+                    grandTotal += orderTotal;
+
+                    // 🔥 เช็คสถานะจริงจาก Server
+                    let statusBadge = '';
+                    if (order.status === 'served') {
+                        statusBadge = '<span class="badge bg-success">เสิร์ฟแล้ว ✅</span>';
+                    } else {
+                        statusBadge = '<span class="badge bg-warning text-dark">รอเสิร์ฟ ⏳</span>';
+                    }
+
+                    return `
+                <div class="mb-3 border-bottom pb-2">
+                    <div class="d-flex justify-content-between text-muted small mb-1">
+                        <span>เวลา: ${order.timestamp.split(' ')[1]}</span>
+                        ${statusBadge}
+                    </div>
+                    ${order.items.map(i => `
+                        <div class="d-flex justify-content-between">
+                            <span>${i.name} x${i.qty}</span>
+                            <span>${i.price * i.qty}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                `;
+                }).join('');
+
+                container.innerHTML = html;
+                document.getElementById('bill-grand-total').innerText = grandTotal.toLocaleString() + '.-';
+
+            } catch (e) { console.error(e); }
+        }
+
+        // --- Real-time Updates ---
+        socket.on('table_updated', (data) => {
+            if (data.table_no === tableNo) {
+                if (data.status === 'locked') location.reload();
+            }
+        });
+
+        socket.on('table_cleared', (data) => {
+            if (data.table_no === tableNo) {
+                alert('💰 เช็คบิลเรียบร้อย ขอบคุณที่ใช้บริการ');
+                location.reload();
+            }
+        });
+
+        // 🔥 เมื่อสถานะออเดอร์เปลี่ยน (เช่น ครัวกดเสร็จ) ให้รีเฟรชบิลอัตโนมัติ
+        socket.on('order_updated', () => {
+            if (!document.getElementById('view-bill').classList.contains('d-none')) {
+                fetchBill();
+            }
+        });
+
+        // Start
+        init();
+
+    </script>
+</body>
+
+</html>

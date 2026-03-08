@@ -1,0 +1,48 @@
+{
+  "name": "rest-pos-system",
+  "version": "1.0.0",
+  "description": "Restaurant POS System by SixmarWebDev",
+  "main": "main.js",
+  "author": "SixmarWebDev 1.0 Email:webdevsixmar@gmail.com",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.restpos.app",
+    "productName": "RestPOS",
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "files": [
+      "**/*",
+      "!database.json",
+      "!database.enc",
+      "!archive/**",
+      "!dist/**"
+    ],
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "crypto": "^1.0.1",
+    "dotenv": "^17.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "socket.io": "^4.7.2"
+  },
+  "devDependencies": {
+    "electron": "^22.3.27",
+    "electron-builder": "^24.13.3"
+  }
+}
